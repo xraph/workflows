@@ -62,6 +62,8 @@ jobs:
       os: '["ubuntu-latest","windows-latest"]'
       coverage: true
       skip-security: false
+      # Runs the step on ubuntu and proves the guard skips it on windows.
+      free-disk-space: true
 
   smoke-partial-make:
     name: Smoke — Makefile without test-coverage
