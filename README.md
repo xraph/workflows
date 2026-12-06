@@ -368,9 +368,12 @@ fills it about half the time. The job then fails with "No space left on device",
 or with the same "lost communication" annotation as above when the runner's own
 log is the write that fails.
 
-`free-disk-space: true` deletes those toolchains before the tests run, which
-frees about 25 GB. It only acts on Linux runners and adds a minute or so, so
-it is off unless you ask for it:
+The security job has the same problem: gosec and govulncheck build every
+package as well, and its swap file comes out of the same disk.
+
+`free-disk-space: true` deletes those toolchains at the start of the test and
+security jobs, which frees about 25 GB. It only acts on Linux runners and adds
+a minute or so, so it is off unless you ask for it:
 
 ```yaml
 with:
