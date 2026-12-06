@@ -359,6 +359,24 @@ with:
 The timeout is there so a runner that does die gets cancelled in half an hour.
 Without it GitHub waits close to an hour before it marks the job failed.
 
+### When the tests run out of disk
+
+A race build of a large module writes its build cache and test binaries to the
+runner's root disk, and `ubuntu-latest` has less free there than you would
+guess, because the image ships .NET, Android, GHC and CodeQL. Foundry's suite
+fills it about half the time. The job then fails with "No space left on device",
+or with the same "lost communication" annotation as above when the runner's own
+log is the write that fails.
+
+`free-disk-space: true` deletes those toolchains before the tests run, which
+frees about 25 GB. It only acts on Linux runners and adds a minute or so, so
+it is off unless you ask for it:
+
+```yaml
+with:
+  free-disk-space: true
+```
+
 ## Rust track
 
 `rust-ci.yml` runs lint (rustfmt + clippy), a security audit (`cargo-audit`),

@@ -75,6 +75,10 @@ on:
         description: 'Swap to add before govulncheck, in GB. 0 adds none. A large module can need more memory than a private repo runner has (foundry peaks at 11 GB against 7), and with swap the scan finishes slowly where it would otherwise take the runner down.'
         type: number
         default: 8
+      free-disk-space:
+        description: 'Delete toolchains the Go jobs never use (.NET, Android, GHC, CodeQL) from a Linux runner before the tests run, about 25 GB. A large module''s race build can fill the default disk, which ends the job in "No space left on device" or "The hosted runner lost communication with the server". Off by default, as it adds a minute or so.'
+        type: boolean
+        default: false
       check-nested-modules:
         description: 'Check that nested go.mod files require their siblings at versions the module proxy can serve. A nested module replace is ignored once the module is somebody else dependency, so a require naming an unpublished version breaks go get for every consumer while every local build keeps working. No-op in a repo with a single go.mod.'
         type: boolean
@@ -147,6 +151,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # A race build of a large module (foundry's root has hundreds of
+      # packages) writes tens of GB to the build cache and temp dirs, which is
+      # more than ubuntu-latest has free on /. The runner then dies mid-test,
+      # sometimes as "No space left on device" and sometimes as a lost runner.
+      # Best effort: if a future image moves these paths, the tests still run.
+      - name: Free disk space
+        if: inputs.free-disk-space && runner.os == 'Linux'
+        continue-on-error: true
+        working-directory: .
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+          echo "- freed disk: $(df -h / | awk 'NR==2 {print $4}') available on /" >> "$GITHUB_STEP_SUMMARY"
 
       # kgkit and any other private xraph module is not on the public proxy, and
       # an unauthenticated fetch comes back "repository not found", which reads
